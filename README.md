@@ -49,7 +49,7 @@ Inputs: `data/inputs.csv` (the single source of truth) · Dictionary:
 | Goal Seek | `5_GoalSeek` | What price hits a PKR 1,000,000 profit? |
 | Break-even | `6_BreakEven` | How much must the shop sell to not lose money? |
 
-## How to run (2 steps)
+## How to run (3 steps)
 
 1. `cd mini17-excel-whatif-scenario-analysis`
 2. `python3 src/build_workbook.py` — builds
@@ -66,7 +66,7 @@ skips the value checks and says so instead of faking them.
 
 ## Verification (done before delivery)
 
-- **181 checks, 0 failures** (`python3 src/checks.py`, re-run from a
+- **186 checks, 0 failures** (`python3 src/checks.py`, re-run from a
   clean `outputs/` — delete everything, rebuild, re-verify).
 - Model: revenue, variable cost, contribution, profit, both margins.
 - One-variable table: all 11 profit values + MAX / MIN / MINIFS /
@@ -80,6 +80,13 @@ skips the value checks and says so instead of faking them.
   safety, cross-check profit.
 - Structure: all 7 sheets present, SAMPLE label on Cover, every
   derived cell a live formula (checked cell by cell, not by eye).
+- Recalc: no error cells anywhere in the recalculated workbook.
+- Robustness: the 2-var base cell falls back to the direct formula if
+  the model price/volume are not on the table axes (INDEX+MATCH +
+  IFERROR); the value checker reports error-string cells as clean
+  failures instead of crashing, and the recalc retries once.
+- Suite hygiene: .gitignore covers *.db; suite-size floor and the
+  README check-count claim are locked to the real total.
 - Cross-checks that agree: Goal Seek's break-even price (PKR 3,950)
   = break-even sheet's price; the 2-var base cell (PKR 660,000) =
   the model profit = the Base scenario profit; the 1-var table's

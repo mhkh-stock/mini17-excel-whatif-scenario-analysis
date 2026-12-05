@@ -1,4 +1,4 @@
-"""Verify Mini #17 end to end — 100+ independent checks.
+"""Verify Mini #17 end to end — 186 independent checks.
 
 Recomputes EVERY workbook number in Python from data/inputs.csv and
 compares it against the workbook in two ways:
@@ -16,6 +16,8 @@ Usage:  python3 src/checks.py        (from the project root)
 """
 
 import csv
+import math
+import re
 import shutil
 import subprocess
 import sys
@@ -59,7 +61,7 @@ scen_profit = {k: profit(*v) for k, v in scen.items()}
 goalseek_price = COST + (TARGET + FIXED) / VOL          # 4783.333...
 be_price = COST + FIXED / VOL                           # 3950
 be_units = FIXED / (PRICE - COST)                       # 833.333...
-be_units_whole = 834
+be_units_whole = math.ceil(be_units)                      # 834 (never hard-coded: must follow the inputs)
 be_revenue = be_units * PRICE                           # 3750000
 be_revenue_whole = be_units_whole * PRICE               # 3753000
 mos_units = VOL - be_units
@@ -71,6 +73,12 @@ passed, failed, skipped = [], [], []
 def check(name, got, want, tol=0.5):
     if got is None:
         failed.append(f"{name}: no value (got None, want {want})")
+    elif not isinstance(got, (int, float)) or isinstance(got, bool):
+        # A recalculated cell holding an error string (#N/A, #NAME?, ...)
+        # must be a clean FAIL, never a TypeError traceback that kills
+        # the whole suite before it can write its outputs.
+        failed.append(f"{name}: not a number (got {got!r}, want {want}) — "
+                      "formula returned an error value")
     elif abs(got - want) <= tol:
         passed.append(name)
     else:
@@ -114,6 +122,14 @@ for r in range(5, 11):
         check_formula(t2, f"{col}{r}", f"2-var profit formula {col}{r}")
 for r in range(13, 18):
     check_formula(t2, f"B{r}", f"2-var summary formula B{r}")
+# Regression (review week, day 6): the 2-var base cell must survive a
+# model price/volume that is not on the table axes — plain INDEX+MATCH
+# returns #N/A there, so the formula needs its IFERROR fallback.
+b15 = t2["B15"].value
+if isinstance(b15, str) and "IFERROR" in b15 and "INDEX" in b15 and "MATCH" in b15:
+    passed.append("2-var base cell uses INDEX+MATCH with IFERROR fallback")
+else:
+    failed.append(f"2-var base cell formula lacks IFERROR fallback: {b15!r}")
 s = wf["4_Scenarios"]
 for r in range(5, 8):
     check_formula(s, f"F{r}", f"scenario profit formula F{r}")
@@ -138,15 +154,20 @@ for cell, want in [("B5", PRICE), ("B6", COST), ("B7", VOL), ("B8", FIXED)]:
 soffice = shutil.which("soffice") or shutil.which("libreoffice")
 wv = None
 if soffice:
-    with tempfile.TemporaryDirectory() as td:
-        r = subprocess.run([soffice, "--headless", "--calc", "--convert-to",
-                            "xlsx", "--outdir", td, str(XLSX)],
-                           capture_output=True, text=True, timeout=300)
-        recalc = Path(td) / XLSX.name
-        if r.returncode == 0 and recalc.exists():
-            wv = load_workbook(recalc, data_only=True)
-        else:
-            failed.append(f"LibreOffice recalc failed: {r.stderr.strip()[-300:]}")
+    # One retry on a bad conversion, then a clean FAIL — never a crash.
+    last_err = ""
+    for _attempt in (1, 2):
+        with tempfile.TemporaryDirectory() as td:
+            r = subprocess.run([soffice, "--headless", "--calc", "--convert-to",
+                                "xlsx", "--outdir", td, str(XLSX)],
+                               capture_output=True, text=True, timeout=300)
+            recalc = Path(td) / XLSX.name
+            if r.returncode == 0 and recalc.exists():
+                wv = load_workbook(recalc, data_only=True)
+                break
+            last_err = r.stderr.strip()[-300:]
+    if wv is None:
+        failed.append(f"LibreOffice recalc failed after 2 attempts: {last_err}")
 else:
     skipped.append("LibreOffice not installed — value checks skipped")
 
@@ -154,6 +175,19 @@ if wv is not None:
     mv, t1v, t2v, sv, gv, bv, cv = (wv[n] for n in
         ["1_Model", "2_DataTable_1Var", "3_DataTable_2Var", "4_Scenarios",
          "5_GoalSeek", "6_BreakEven", "Cover"])
+    # No error cells anywhere in the recalculated workbook (#NAME?,
+    # #VALUE!, #N/A, ...) — a value check alone only covers the cells
+    # it names, so scan every used cell as well.
+    errs = []
+    for ws in wv.worksheets:
+        for row in ws.iter_rows():
+            for c in row:
+                if isinstance(c.value, str) and c.value.startswith("#"):
+                    errs.append(f"{ws.title}!{c.coordinate}={c.value}")
+    if not errs:
+        passed.append("recalc: no error cells in any sheet")
+    else:
+        failed.append(f"recalc error cells: {', '.join(errs[:10])}")
     # model
     check("model revenue", mv["B11"].value, PRICE * VOL)
     check("model variable cost", mv["B12"].value, COST * VOL)
@@ -212,6 +246,33 @@ if wv is not None:
     check("cover breakeven units", cv["B15"].value, be_units, tol=0.01)
     check("cover goalseek price", cv["B16"].value, goalseek_price, tol=0.01)
     check("cover best scenario profit", cv["B17"].value, scen_profit["Optimistic"])
+
+# .gitignore must keep built databases out of the repo (no .db exists
+# in this project today, but the rule must hold if one ever appears).
+gitignore = (ROOT / ".gitignore").read_text().splitlines()
+if "*.db" in gitignore and not any(line.strip().startswith("!")
+                                   for line in gitignore):
+    passed.append("gitignore ignores *.db with no un-ignore exception")
+else:
+    failed.append(".gitignore must contain *.db and no ! exception")
+# Floor check: locks the suite size so checks can never silently go
+# missing (181 original + 3 new = 184 before this one).
+if len(passed) + len(failed) >= 184:
+    passed.append("suite: at least 184 checks ran")
+else:
+    failed.append(f"suite: only {len(passed) + len(failed)} checks ran, "
+                  "expected at least 184")
+# README check-count claim must match the real suite total (this check
+# included — it is the last check, so add 1 to the running total).
+_claim = re.search(r"\*\*(\d+) checks, 0 failures\*\*",
+                   (ROOT / "README.md").read_text())
+_claimed = int(_claim.group(1)) if _claim else None
+_final_total = len(passed) + len(failed) + 1
+if _claimed == _final_total:
+    passed.append(f"README check-count claim ({_claimed}) matches suite total")
+else:
+    failed.append(f"README claims {_claimed} checks but suite total "
+                  f"is {_final_total}")
 
 # ------------------------------------------------------------------ outputs
 with open(OUT / "01_one_variable_data_table.csv", "w", newline="") as f:
@@ -277,6 +338,13 @@ a LibreOffice headless recalculation of the shipped workbook.
 - Goal Seek: price, profit-at-price, difference vs target (0), break-even price example.
 - Break-even: exact + whole units, both revenues, price, margin of safety, cross-check profit.
 - Structure: all 7 sheets present, SAMPLE label on Cover, every derived cell a live formula.
+- Recalc: no error cells anywhere in the recalculated workbook.
+- Robustness: the 2-var base cell falls back to the direct formula if
+  the model price/volume are not on the table axes (INDEX+MATCH +
+  IFERROR); the value checker reports error-string cells as clean
+  failures instead of crashing, and the recalc retries once.
+- Suite hygiene: .gitignore covers *.db; suite-size floor and the
+  README check-count claim are locked to the real total.
 """
 (OUT / "SUMMARY.md").write_text(summary)
 

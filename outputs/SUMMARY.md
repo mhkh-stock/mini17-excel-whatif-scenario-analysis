@@ -1,7 +1,7 @@
 # Mini #17 — Verification summary (SAMPLE data)
 
 Workbook: `outputs/excel_whatif_scenario_analysis_SAMPLE.xlsx`
-Checks: **181 passed, 0 failed, 0 skipped**
+Checks: **186 passed, 0 failed, 0 skipped**
 Method: every number recomputed independently in Python from
 `data/inputs.csv`; formulas checked cell by cell; values checked after
 a LibreOffice headless recalculation of the shipped workbook.
@@ -32,3 +32,10 @@ a LibreOffice headless recalculation of the shipped workbook.
 - Goal Seek: price, profit-at-price, difference vs target (0), break-even price example.
 - Break-even: exact + whole units, both revenues, price, margin of safety, cross-check profit.
 - Structure: all 7 sheets present, SAMPLE label on Cover, every derived cell a live formula.
+- Recalc: no error cells anywhere in the recalculated workbook.
+- Robustness: the 2-var base cell falls back to the direct formula if
+  the model price/volume are not on the table axes (INDEX+MATCH +
+  IFERROR); the value checker reports error-string cells as clean
+  failures instead of crashing, and the recalc retries once.
+- Suite hygiene: .gitignore covers *.db; suite-size floor and the
+  README check-count claim are locked to the real total.

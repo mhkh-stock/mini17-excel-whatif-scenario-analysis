@@ -227,8 +227,12 @@ section(ws, 12, "ANSWERS FROM THE TABLE — live formulas")
 label_value(ws, 13, "Best cell — max profit (PKR)", f"=MAX(B5:{lastcol}{last2})", MONEY)
 label_value(ws, 14, "Worst cell — min profit (PKR)", f"=MIN(B5:{lastcol}{last2})", MONEY)
 label_value(ws, 15, "Profit at base price & base volume (PKR)",
-            f"=INDEX(B5:{lastcol}{last2},MATCH({M}{M_PRICE},A5:A{last2},0),"
-            f"MATCH({M}{M_VOL},B4:{lastcol}4,0))", MONEY)
+            # INDEX+MATCH finds the base cell in the grid; IFERROR falls back
+            # to the direct formula when the model price/volume are not on
+            # the table axes (else the cell shows #N/A on any off-axis change).
+            f"=IFERROR(INDEX(B5:{lastcol}{last2},MATCH({M}{M_PRICE},A5:A{last2},0),"
+            f"MATCH({M}{M_VOL},B4:{lastcol}4,0)),"
+            f"({M}{M_PRICE}-{M}{M_COST})*{M}{M_VOL}-{M}{M_FIXED})", MONEY)
 label_value(ws, 16, "Cells making a profit (count)", f"=COUNTIF(B5:{lastcol}{last2},\">=0\")", MONEY)
 label_value(ws, 17, "Cells losing money (count)", f"=COUNTIF(B5:{lastcol}{last2},\"<0\")", MONEY)
 ws["A19"] = "Read it: at the lowest price (PKR 3,500) every volume loses money; at PKR 4,500 every volume makes money. Price, not volume, decides this shop's fate."

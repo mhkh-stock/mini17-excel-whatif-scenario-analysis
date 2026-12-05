@@ -100,6 +100,12 @@ joint picture — price × volume, price × discount, ad spend ×
 conversion rate. One-variable tables hide interactions; this one
 shows them.
 
+The base-cell answer below the grid uses INDEX+MATCH to find the
+profit at the model's price and volume — with an IFERROR fallback
+to the direct formula, so it still answers if you change the model
+price or volume to a value that is not on the table axes (plain
+INDEX+MATCH would show `#N/A` there).
+
 **Exact Excel steps (native Data Table):**
 1. Prices down column A, volumes across row 4, `=1_Model!B16` in
    the corner cell (A4).
