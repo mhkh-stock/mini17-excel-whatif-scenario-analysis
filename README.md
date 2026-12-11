@@ -99,7 +99,7 @@ skips the value checks and says so instead of faking them.
 |---|---|
 | `outputs/excel_whatif_scenario_analysis_SAMPLE.xlsx` | The deliverable — 7 sheets, 2 charts, all live formulas |
 | `src/build_workbook.py` | Builds the workbook from `data/inputs.csv` |
-| `src/checks.py` | 181 independent checks + writes the verified CSVs and SUMMARY |
+| `src/checks.py` | 186 independent checks + writes the verified CSVs and SUMMARY |
 | `data/inputs.csv` | Single source of truth for every number |
 | `data/README.md` | Data dictionary + why these numbers |
 | `docs/WALKTHROUGH.md` | Technique guide: what each tool does, when to use it, exact Excel steps |
