@@ -92,7 +92,8 @@ scaled green (profit) to red (loss).
 The worst cell is −PKR 860,000 (price 3,500, volume 800); the best
 is +PKR 3,780,000 (price 6,000, volume 1,600). **22 of 30 cells
 make a profit.** The diagonal tells the story: at PKR 3,500 every
-volume loses money; at PKR 4,500 every volume makes money. For this
+volume loses money; at PKR 4,500 the lowest volume (800) still
+loses PKR 60,000, and every volume makes money from PKR 5,000 up. For this
 shop, price — not volume — decides whether the month is won or lost.
 
 **When to use it:** two inputs move together and you need the

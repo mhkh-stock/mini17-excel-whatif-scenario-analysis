@@ -583,6 +583,7 @@ on the same price. Three techniques, one consistent floor.
   read the same file. The README headline numbers would then need updating by hand. The check-count
   claim is locked by a check. The headline numbers are not.
 
+- Fixed 2026-12-26 (testing cycle): the PKR 4,500 reading sentence corrected in walkthrough and workbook builder (800-volume cell loses PKR 60,000; every volume profits from PKR 5,000 up), and the no-LibreOffice skip path now exits cleanly (99 passed, 2 skipped, SUMMARY left unchanged) instead of failing/crashing. Full run: 186 checks pass. The rebuilt workbook binary is held from the text push (push-files is UTF-8 only); the builder change is pushed so a rebuild carries the corrected note.
 ## 13. File structure
 
 ```text

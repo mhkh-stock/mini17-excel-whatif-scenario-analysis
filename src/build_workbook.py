@@ -235,7 +235,7 @@ label_value(ws, 15, "Profit at base price & base volume (PKR)",
             f"({M}{M_PRICE}-{M}{M_COST})*{M}{M_VOL}-{M}{M_FIXED})", MONEY)
 label_value(ws, 16, "Cells making a profit (count)", f"=COUNTIF(B5:{lastcol}{last2},\">=0\")", MONEY)
 label_value(ws, 17, "Cells losing money (count)", f"=COUNTIF(B5:{lastcol}{last2},\"<0\")", MONEY)
-ws["A19"] = "Read it: at the lowest price (PKR 3,500) every volume loses money; at PKR 4,500 every volume makes money. Price, not volume, decides this shop's fate."
+ws["A19"] = "Read it: at the lowest price (PKR 3,500) every volume loses money; at PKR 4,500 the lowest volume still loses PKR 60,000; every volume makes money from PKR 5,000 up. Price, not volume, decides this shop's fate."
 ws["A19"].font = Font(italic=True)
 ws.merge_cells("A19:F19")
 ws.column_dimensions["A"].width = 40
